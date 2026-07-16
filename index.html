@@ -1,0 +1,1586 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="日給計算" />
+    <title>バイト日給計算ツール</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f5ef;
+        --panel: #ffffff;
+        --ink: #202124;
+        --muted: #697077;
+        --line: #d9dde2;
+        --accent: #0f766e;
+        --accent-strong: #115e59;
+        --accent-soft: #d9f1ee;
+        --warn: #9a3412;
+        --night: #4338ca;
+        --overtime: #b45309;
+        --shadow: 0 18px 45px rgba(32, 33, 36, 0.11);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        background:
+          linear-gradient(135deg, rgba(15, 118, 110, 0.12), transparent 36%),
+          linear-gradient(225deg, rgba(180, 83, 9, 0.12), transparent 38%),
+          var(--bg);
+        color: var(--ink);
+      }
+
+      main {
+        width: min(1120px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 32px 0;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 20px;
+        margin-bottom: 22px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 4vw, 44px);
+        line-height: 1.05;
+        letter-spacing: 0;
+      }
+
+      .date-badge {
+        min-width: 138px;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--muted);
+        text-align: center;
+        font-weight: 700;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .panel,
+      .result-panel {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.9);
+        box-shadow: var(--shadow);
+      }
+
+      .panel {
+        padding: 22px;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      label {
+        display: grid;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      input,
+      select {
+        width: 100%;
+        min-height: 46px;
+        border: 1px solid #c7ccd1;
+        border-radius: 8px;
+        padding: 10px 12px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 16px;
+      }
+
+      input:focus,
+      select:focus {
+        outline: 3px solid rgba(15, 118, 110, 0.18);
+        border-color: var(--accent);
+      }
+
+      .wide {
+        grid-column: 1 / -1;
+      }
+
+      .time-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .settings {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 18px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .company-panel {
+        margin-bottom: 18px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .section-title {
+        margin: 0 0 12px;
+        font-size: 18px;
+        letter-spacing: 0;
+      }
+
+      .company-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .break-controls {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 14px;
+        align-items: center;
+        margin-top: 18px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+
+      .toggle {
+        display: flex;
+        grid-column: 1 / -1;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .toggle input {
+        width: 20px;
+        min-height: 20px;
+        accent-color: var(--accent);
+      }
+
+      .break-times {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .result-panel {
+        position: sticky;
+        top: 18px;
+        overflow: hidden;
+      }
+
+      .total {
+        padding: 24px;
+        background: var(--accent);
+        color: white;
+      }
+
+      .total span {
+        display: block;
+        color: rgba(255, 255, 255, 0.76);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .total strong {
+        display: block;
+        margin-top: 8px;
+        font-size: clamp(34px, 5vw, 46px);
+        line-height: 1;
+        letter-spacing: 0;
+      }
+
+      .breakdown {
+        display: grid;
+        gap: 0;
+      }
+
+      .line-item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        padding: 16px 18px;
+        border-top: 1px solid var(--line);
+        align-items: center;
+      }
+
+      .line-item:first-child {
+        border-top: 0;
+      }
+
+      .line-item b {
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .line-item small {
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      .amount {
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .summary-amount {
+        max-width: 190px;
+        text-align: right;
+        white-space: pre-line;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+
+      .chip {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 7px 11px;
+        background: #fff;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .chip.night {
+        color: var(--night);
+        background: #eef2ff;
+        border-color: #c7d2fe;
+      }
+
+      .chip.overtime {
+        color: var(--overtime);
+        background: #fff7ed;
+        border-color: #fed7aa;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .calendar-panel {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+      }
+
+      .calendar-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .calendar-head h2 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: 0;
+      }
+
+      .month-controls,
+      .calendar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .icon-button {
+        width: 42px;
+        min-height: 42px;
+        padding: 0;
+        font-size: 22px;
+        line-height: 1;
+      }
+
+      .calendar-actions {
+        margin-bottom: 12px;
+      }
+
+      .calendar-actions button,
+      .month-controls button {
+        min-height: 38px;
+        padding: 0 12px;
+      }
+
+      .calendar-weekdays,
+      .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .calendar-weekdays {
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+        text-align: center;
+      }
+
+      .day-button {
+        display: grid;
+        place-items: center;
+        gap: 2px;
+        min-width: 0;
+        width: 100%;
+        min-height: 56px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 2px;
+        background: #fff;
+        color: var(--ink);
+      }
+
+      .day-number {
+        font-size: 15px;
+        font-weight: 900;
+        line-height: 1;
+      }
+
+      .day-pay {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 900;
+        line-height: 1.1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .day-company {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 900;
+        line-height: 1.1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .day-button:hover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .day-button.selected {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .day-button.selected .day-pay {
+        color: rgba(255, 255, 255, 0.82);
+      }
+
+      .day-button.selected .day-company {
+        color: rgba(255, 255, 255, 0.72);
+      }
+
+      .day-button.active {
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.24);
+      }
+
+      .day-button.outside {
+        visibility: hidden;
+      }
+
+      .selected-date {
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .save-status {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      button {
+        min-height: 44px;
+        border: 0;
+        border-radius: 8px;
+        padding: 0 16px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: var(--accent-strong);
+      }
+
+      button.secondary {
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+      }
+
+      button.secondary:hover {
+        background: #f2f4f5;
+      }
+
+      button.ghost {
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--muted);
+      }
+
+      button.ghost:hover {
+        background: #f2f4f5;
+        color: var(--ink);
+      }
+
+      .alert {
+        display: none;
+        margin-top: 14px;
+        padding: 12px 14px;
+        border: 1px solid #fdba74;
+        border-radius: 8px;
+        background: #fff7ed;
+        color: var(--warn);
+        font-weight: 700;
+      }
+
+      .alert.visible {
+        display: block;
+      }
+
+      @media (max-width: 860px) {
+        main {
+          width: min(100% - 24px, 620px);
+          padding: 22px 0;
+        }
+
+        header,
+        .layout,
+        .form-grid,
+        .company-grid,
+        .settings {
+          grid-template-columns: 1fr;
+        }
+
+        header {
+          display: grid;
+          align-items: start;
+        }
+
+        .result-panel {
+          position: static;
+        }
+      }
+
+      @media (max-width: 430px) {
+        .time-row,
+        .break-times,
+        .actions {
+          grid-template-columns: 1fr;
+          display: grid;
+        }
+
+        .calendar-head {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .panel {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>バイト日給計算ツール</h1>
+        <div class="date-badge" id="today"></div>
+      </header>
+
+      <div class="layout">
+        <section class="panel" aria-label="入力">
+          <section class="company-panel" aria-label="会社プリセット">
+            <h2 class="section-title">会社プリセット</h2>
+            <div class="company-grid">
+              <label>
+                会社
+                <select id="companySelect"></select>
+              </label>
+              <label>
+                会社名
+                <input id="companyName" type="text" value="メインバイト" />
+              </label>
+              <label>
+                標準時給
+                <input id="companyHourlyWage" type="number" min="0" step="1" inputmode="numeric" value="1200" />
+              </label>
+              <label>
+                締め日
+                <select id="closingDay">
+                  <option value="31">末日</option>
+                  <option value="5">5日</option>
+                  <option value="10">10日</option>
+                  <option value="15">15日</option>
+                  <option value="20">20日</option>
+                  <option value="25">25日</option>
+                </select>
+              </label>
+              <label class="toggle">
+                <input id="includePreviousClosingDay" type="checkbox" />
+                前回締め日を含める
+              </label>
+              <label>
+                支払い月
+                <select id="payMonthOffset">
+                  <option value="0">締め月</option>
+                  <option value="1" selected>翌月</option>
+                </select>
+              </label>
+              <label>
+                支払い日
+                <input id="payDay" type="number" min="1" max="31" step="1" inputmode="numeric" value="25" />
+              </label>
+              <label>
+                銀行
+                <input id="bankName" type="text" value="未設定" />
+              </label>
+            </div>
+            <div class="actions">
+              <button id="saveCompany" type="button">保存</button>
+              <button class="secondary" id="addCompany" type="button">新規</button>
+              <button class="ghost" id="deleteCompany" type="button">削除</button>
+            </div>
+          </section>
+
+          <div class="form-grid">
+            <label>
+              時給
+              <input id="hourlyWage" type="number" min="0" step="1" inputmode="numeric" value="1200" />
+            </label>
+
+            <div class="wide">
+              <label>
+                労働時間
+                <div class="time-row">
+                  <input id="startTime" type="time" step="60" value="18:00" />
+                  <input id="endTime" type="time" step="60" value="23:30" />
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="settings">
+            <label>
+              深夜開始
+              <input id="nightStart" type="time" step="60" value="22:00" />
+            </label>
+            <label>
+              深夜終了
+              <input id="nightEnd" type="time" step="60" value="05:00" />
+            </label>
+            <label>
+              残業開始
+              <input id="overtimeAfter" type="number" min="0" step="0.25" inputmode="decimal" value="8" />
+            </label>
+          </div>
+
+          <div class="break-controls">
+            <label class="toggle">
+              <input id="hasBreak" type="checkbox" checked />
+              休憩時間を引く
+            </label>
+            <div class="break-times" id="breakTimes">
+              <label>
+                休憩開始
+                <input id="breakStart" type="time" step="60" value="21:00" />
+              </label>
+              <label>
+                休憩終了
+                <input id="breakEnd" type="time" step="60" value="21:30" />
+              </label>
+            </div>
+          </div>
+
+          <div class="chips">
+            <span class="chip night">深夜 +25%</span>
+            <span class="chip overtime">残業 +25%</span>
+            <span class="chip">休憩控除</span>
+            <span class="chip">1分単位</span>
+          </div>
+
+          <div class="actions">
+            <button id="copyButton" type="button">コピー</button>
+            <button class="secondary" id="resetButton" type="button">リセット</button>
+          </div>
+
+          <section class="calendar-panel" aria-label="勤務日カレンダー">
+            <div class="calendar-head">
+              <h2 id="calendarMonth">--</h2>
+              <div class="month-controls">
+                <button class="icon-button secondary" id="prevMonth" type="button" aria-label="前月">‹</button>
+                <button class="ghost" id="currentMonth" type="button">今月</button>
+                <button class="icon-button secondary" id="nextMonth" type="button" aria-label="翌月">›</button>
+              </div>
+            </div>
+            <div class="calendar-actions">
+              <button class="ghost" id="selectWeekdays" type="button">平日</button>
+              <button class="ghost" id="selectWeekends" type="button">土日</button>
+              <button class="ghost" id="deleteDay" type="button">選択日を削除</button>
+              <button class="ghost" id="clearCalendar" type="button">クリア</button>
+            </div>
+            <p class="selected-date" id="activeDateLabel">日付を選択すると、その日の勤務内容を編集できます。</p>
+            <p class="save-status" id="saveStatus">端末内に自動保存します。</p>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>日</span>
+              <span>月</span>
+              <span>火</span>
+              <span>水</span>
+              <span>木</span>
+              <span>金</span>
+              <span>土</span>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </section>
+
+          <div class="alert" id="alert"></div>
+        </section>
+
+        <aside class="result-panel" aria-label="計算結果">
+          <div class="total">
+            <span>日給</span>
+            <strong id="totalPay">¥0</strong>
+          </div>
+          <div class="breakdown">
+            <div class="line-item">
+              <div>
+                <b>基本給</b>
+                <small id="baseTime">0時間0分</small>
+              </div>
+              <div class="amount" id="basePay">¥0</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>深夜割増</b>
+                <small id="nightTime">0時間0分</small>
+              </div>
+              <div class="amount" id="nightPay">¥0</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>残業割増</b>
+                <small id="overtimeTime">0時間0分</small>
+              </div>
+              <div class="amount" id="overtimePay">¥0</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>実働</b>
+                <small id="workRange">--</small>
+              </div>
+              <div class="amount" id="workTime">0時間0分</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>休憩</b>
+                <small id="breakRange">--</small>
+              </div>
+              <div class="amount" id="breakTime">0時間0分</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>推定月給</b>
+                <small id="selectedDays">0日選択</small>
+              </div>
+              <div class="amount" id="monthlyPay">¥0</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>会社</b>
+                <small id="companyInfo">--</small>
+              </div>
+              <div class="amount" id="bankInfo">--</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>給与期間</b>
+                <small id="payPeriod">--</small>
+              </div>
+              <div class="amount" id="payDate">--</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>銀行別 今月</b>
+                <small id="thisMonthLabel">--</small>
+              </div>
+              <div class="amount summary-amount" id="bankThisMonth">¥0</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>銀行別 来月</b>
+                <small id="nextMonthLabel">--</small>
+              </div>
+              <div class="amount summary-amount" id="bankNextMonth">¥0</div>
+            </div>
+            <div class="line-item">
+              <div>
+                <b>推定総月収</b>
+                <small>今月 / 来月</small>
+              </div>
+              <div class="amount summary-amount" id="totalIncomeSummary">¥0 / ¥0</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script>
+      const yenFormatter = new Intl.NumberFormat("ja-JP", {
+        style: "currency",
+        currency: "JPY",
+        maximumFractionDigits: 0,
+      });
+
+      const fields = {
+        hourlyWage: document.querySelector("#hourlyWage"),
+        startTime: document.querySelector("#startTime"),
+        endTime: document.querySelector("#endTime"),
+        hasBreak: document.querySelector("#hasBreak"),
+        breakStart: document.querySelector("#breakStart"),
+        breakEnd: document.querySelector("#breakEnd"),
+        nightStart: document.querySelector("#nightStart"),
+        nightEnd: document.querySelector("#nightEnd"),
+        overtimeAfter: document.querySelector("#overtimeAfter"),
+      };
+
+      const companyFields = {
+        companySelect: document.querySelector("#companySelect"),
+        companyName: document.querySelector("#companyName"),
+        companyHourlyWage: document.querySelector("#companyHourlyWage"),
+        closingDay: document.querySelector("#closingDay"),
+        includePreviousClosingDay: document.querySelector("#includePreviousClosingDay"),
+        payMonthOffset: document.querySelector("#payMonthOffset"),
+        payDay: document.querySelector("#payDay"),
+        bankName: document.querySelector("#bankName"),
+      };
+
+      const output = {
+        totalPay: document.querySelector("#totalPay"),
+        basePay: document.querySelector("#basePay"),
+        nightPay: document.querySelector("#nightPay"),
+        overtimePay: document.querySelector("#overtimePay"),
+        baseTime: document.querySelector("#baseTime"),
+        nightTime: document.querySelector("#nightTime"),
+        overtimeTime: document.querySelector("#overtimeTime"),
+        workTime: document.querySelector("#workTime"),
+        workRange: document.querySelector("#workRange"),
+        breakTime: document.querySelector("#breakTime"),
+        breakRange: document.querySelector("#breakRange"),
+        monthlyPay: document.querySelector("#monthlyPay"),
+        selectedDays: document.querySelector("#selectedDays"),
+        alert: document.querySelector("#alert"),
+        today: document.querySelector("#today"),
+        calendarMonth: document.querySelector("#calendarMonth"),
+        calendarGrid: document.querySelector("#calendarGrid"),
+        activeDateLabel: document.querySelector("#activeDateLabel"),
+        saveStatus: document.querySelector("#saveStatus"),
+        companyInfo: document.querySelector("#companyInfo"),
+        bankInfo: document.querySelector("#bankInfo"),
+        payPeriod: document.querySelector("#payPeriod"),
+        payDate: document.querySelector("#payDate"),
+        bankThisMonth: document.querySelector("#bankThisMonth"),
+        bankNextMonth: document.querySelector("#bankNextMonth"),
+        thisMonthLabel: document.querySelector("#thisMonthLabel"),
+        nextMonthLabel: document.querySelector("#nextMonthLabel"),
+        totalIncomeSummary: document.querySelector("#totalIncomeSummary"),
+      };
+
+      const STORAGE_KEY = "partTimeWageCalculator.v2";
+
+      const defaultCompanies = [
+        {
+          id: "main",
+          name: "メインバイト",
+          hourlyWage: 1200,
+          closingDay: 31,
+          includePreviousClosingDay: false,
+          payMonthOffset: 1,
+          payDay: 25,
+          bankName: "未設定",
+        },
+      ];
+
+      const calendarState = {
+        shownMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+        shifts: new Map(),
+        companies: [...defaultCompanies],
+        selectedCompanyId: "main",
+        activeDateKey: null,
+        isLoading: false,
+      };
+
+      const defaults = Object.fromEntries(
+        Object.entries(fields).map(([key, field]) => [
+          key,
+          field.type === "checkbox" ? field.checked : field.value,
+        ]),
+      );
+
+      output.today.textContent = new Intl.DateTimeFormat("ja-JP", {
+        month: "long",
+        day: "numeric",
+        weekday: "short",
+      }).format(new Date());
+
+      function minutesFromTime(value) {
+        const [hours, minutes] = value.split(":").map(Number);
+        return hours * 60 + minutes;
+      }
+
+      function formatDuration(minutes) {
+        const safeMinutes = Math.max(0, Math.round(minutes));
+        const hours = Math.floor(safeMinutes / 60);
+        const rest = safeMinutes % 60;
+        return `${hours}時間${rest}分`;
+      }
+
+      function formatDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      function dateFromKey(key) {
+        const [year, month, day] = key.split("-").map(Number);
+        return new Date(year, month - 1, day);
+      }
+
+      function formatDateLabel(key) {
+        return new Intl.DateTimeFormat("ja-JP", {
+          month: "long",
+          day: "numeric",
+          weekday: "short",
+        }).format(dateFromKey(key));
+      }
+
+      function formatShortDate(date) {
+        return new Intl.DateTimeFormat("ja-JP", {
+          month: "numeric",
+          day: "numeric",
+        }).format(date);
+      }
+
+      function endOfMonth(year, month) {
+        return new Date(year, month + 1, 0).getDate();
+      }
+
+      function makeClampedDate(year, month, day) {
+        return new Date(year, month, Math.min(day, endOfMonth(year, month)));
+      }
+
+      function moveWeekendPayDateForward(date) {
+        const adjusted = new Date(date);
+        if (adjusted.getDay() === 6) {
+          adjusted.setDate(adjusted.getDate() - 1);
+        } else if (adjusted.getDay() === 0) {
+          adjusted.setDate(adjusted.getDate() - 2);
+        }
+        return adjusted;
+      }
+
+      function formatPayDate(baseDate, adjustedDate) {
+        const adjustedText = formatShortDate(adjustedDate);
+        if (formatDateKey(baseDate) === formatDateKey(adjustedDate)) return `${adjustedText} 支払予定`;
+        return `${adjustedText} 支払予定 (${formatShortDate(baseDate)}から前倒し)`;
+      }
+
+      function getSelectedCompany() {
+        return (
+          calendarState.companies.find((company) => company.id === calendarState.selectedCompanyId) ||
+          calendarState.companies[0] ||
+          defaultCompanies[0]
+        );
+      }
+
+      function getPayrollWindow() {
+        const company = getSelectedCompany();
+        const shown = calendarState.shownMonth;
+        const year = shown.getFullYear();
+        const month = shown.getMonth();
+        const closingDay = Number(company.closingDay) || 31;
+        const periodEnd = makeClampedDate(year, month, closingDay);
+        const previousPeriodEnd = makeClampedDate(year, month - 1, closingDay);
+        const periodStart = new Date(previousPeriodEnd);
+        if (!company.includePreviousClosingDay) {
+          periodStart.setDate(periodStart.getDate() + 1);
+        }
+        const payMonth = month + (Number(company.payMonthOffset) || 0);
+        const basePayDate = makeClampedDate(year, payMonth, Number(company.payDay) || 1);
+        const payDate = moveWeekendPayDateForward(basePayDate);
+        return { company, periodStart, periodEnd, payDate, basePayDate };
+      }
+
+      function getPayDateForShift(shiftDate, company) {
+        const closingDay = Number(company.closingDay) || 31;
+        const closeThisMonth = makeClampedDate(shiftDate.getFullYear(), shiftDate.getMonth(), closingDay);
+        const periodEnd =
+          shiftDate <= closeThisMonth
+            ? closeThisMonth
+            : makeClampedDate(shiftDate.getFullYear(), shiftDate.getMonth() + 1, closingDay);
+        const payMonth = periodEnd.getMonth() + (Number(company.payMonthOffset) || 0);
+        return moveWeekendPayDateForward(makeClampedDate(periodEnd.getFullYear(), payMonth, Number(company.payDay) || 1));
+      }
+
+      function isDateInRange(date, start, end) {
+        return date >= start && date <= end;
+      }
+
+      function sameYearMonth(date, target) {
+        return date.getFullYear() === target.getFullYear() && date.getMonth() === target.getMonth();
+      }
+
+      function formatBankSummary(map) {
+        if (map.size === 0) return yenFormatter.format(0);
+        return Array.from(map.entries())
+          .map(([bank, amount]) => `${bank}: ${yenFormatter.format(amount)}`)
+          .join("\n");
+      }
+
+      function updatePaymentSummary() {
+        const today = new Date();
+        const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+        const thisMonthBanks = new Map();
+        const nextMonthBanks = new Map();
+        let thisMonthTotal = 0;
+        let nextMonthTotal = 0;
+
+        for (const [key, values] of calendarState.shifts) {
+          const company = calendarState.companies.find((item) => item.id === (values.companyId || "main"));
+          if (!company) continue;
+          const payDate = getPayDateForShift(dateFromKey(key), company);
+          const amount = calculateShift(values).totalPay;
+          const bank = company.bankName || "未設定";
+
+          if (sameYearMonth(payDate, thisMonth)) {
+            thisMonthBanks.set(bank, (thisMonthBanks.get(bank) || 0) + amount);
+            thisMonthTotal += amount;
+          }
+
+          if (sameYearMonth(payDate, nextMonth)) {
+            nextMonthBanks.set(bank, (nextMonthBanks.get(bank) || 0) + amount);
+            nextMonthTotal += amount;
+          }
+        }
+
+        output.thisMonthLabel.textContent = `${thisMonth.getMonth() + 1}月支払予定`;
+        output.nextMonthLabel.textContent = `${nextMonth.getMonth() + 1}月支払予定`;
+        output.bankThisMonth.textContent = formatBankSummary(thisMonthBanks);
+        output.bankNextMonth.textContent = formatBankSummary(nextMonthBanks);
+        output.totalIncomeSummary.textContent = `${yenFormatter.format(thisMonthTotal)} / ${yenFormatter.format(nextMonthTotal)}`;
+      }
+
+      function getFormValues() {
+        return {
+          companyId: calendarState.selectedCompanyId,
+          ...Object.fromEntries(
+            Object.entries(fields).map(([key, field]) => [
+              key,
+              field.type === "checkbox" ? field.checked : field.value,
+            ]),
+          ),
+        };
+      }
+
+      function getCompanyFormValues() {
+        return {
+          id: calendarState.selectedCompanyId,
+          name: companyFields.companyName.value.trim() || "未設定",
+          hourlyWage: Math.max(0, Number(companyFields.companyHourlyWage.value) || 0),
+          closingDay: Number(companyFields.closingDay.value) || 31,
+          includePreviousClosingDay: companyFields.includePreviousClosingDay.checked,
+          payMonthOffset: Number(companyFields.payMonthOffset.value) || 0,
+          payDay: Math.min(31, Math.max(1, Number(companyFields.payDay.value) || 1)),
+          bankName: companyFields.bankName.value.trim() || "未設定",
+        };
+      }
+
+      function renderCompanySelect() {
+        companyFields.companySelect.textContent = "";
+        for (const company of calendarState.companies) {
+          const option = document.createElement("option");
+          option.value = company.id;
+          option.textContent = company.name;
+          companyFields.companySelect.append(option);
+        }
+        companyFields.companySelect.value = calendarState.selectedCompanyId;
+      }
+
+      function applyCompanyToForm(company) {
+        companyFields.companyName.value = company.name;
+        companyFields.companyHourlyWage.value = String(company.hourlyWage ?? 0);
+        companyFields.closingDay.value = String(company.closingDay);
+        companyFields.includePreviousClosingDay.checked = Boolean(company.includePreviousClosingDay);
+        companyFields.payMonthOffset.value = String(company.payMonthOffset);
+        companyFields.payDay.value = String(company.payDay);
+        companyFields.bankName.value = company.bankName;
+      }
+
+      function applyCompanyHourlyWage(company) {
+        fields.hourlyWage.value = String(company.hourlyWage ?? fields.hourlyWage.value);
+      }
+
+      function saveCompanyFromForm() {
+        const values = getCompanyFormValues();
+        const index = calendarState.companies.findIndex((company) => company.id === values.id);
+        if (index >= 0) {
+          calendarState.companies[index] = values;
+        } else {
+          calendarState.companies.push(values);
+        }
+        applyCompanyHourlyWage(values);
+        renderCompanySelect();
+        updateMonthlyEstimate();
+        saveState();
+      }
+
+      function applyFormValues(values) {
+        calendarState.isLoading = true;
+        if (values.companyId && calendarState.companies.some((company) => company.id === values.companyId)) {
+          calendarState.selectedCompanyId = values.companyId;
+          renderCompanySelect();
+          applyCompanyToForm(getSelectedCompany());
+        }
+        for (const [key, value] of Object.entries(values)) {
+          if (!fields[key]) continue;
+          if (fields[key].type === "checkbox") {
+            fields[key].checked = value;
+          } else {
+            fields[key].value = value;
+          }
+        }
+        calendarState.isLoading = false;
+      }
+
+      function saveState() {
+        try {
+          const payload = {
+            shownMonth: formatDateKey(calendarState.shownMonth),
+            activeDateKey: calendarState.activeDateKey,
+            selectedCompanyId: calendarState.selectedCompanyId,
+            companies: calendarState.companies,
+            formValues: getFormValues(),
+            shifts: Array.from(calendarState.shifts.entries()),
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          output.saveStatus.textContent = "オフライン用に端末内へ自動保存済み";
+        } catch {
+          output.saveStatus.textContent = "端末内保存が使えません。";
+        }
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return;
+          const payload = JSON.parse(saved);
+          if (payload.shownMonth) {
+            const shownMonth = dateFromKey(payload.shownMonth);
+            calendarState.shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth(), 1);
+          }
+          if (Array.isArray(payload.shifts)) {
+            calendarState.shifts = new Map(payload.shifts);
+          }
+          if (Array.isArray(payload.companies) && payload.companies.length > 0) {
+            calendarState.companies = payload.companies.map((company) => ({
+              hourlyWage: 1200,
+              includePreviousClosingDay: false,
+              ...company,
+            }));
+          }
+          calendarState.selectedCompanyId = payload.selectedCompanyId || calendarState.companies[0].id;
+          if (!calendarState.companies.some((company) => company.id === calendarState.selectedCompanyId)) {
+            calendarState.selectedCompanyId = calendarState.companies[0].id;
+          }
+          for (const [key, values] of calendarState.shifts) {
+            if (!values.companyId) {
+              calendarState.shifts.set(key, { ...values, companyId: calendarState.selectedCompanyId });
+            }
+          }
+          calendarState.activeDateKey = payload.activeDateKey || null;
+          if (payload.formValues) applyFormValues(payload.formValues);
+          renderCompanySelect();
+          applyCompanyToForm(getSelectedCompany());
+          if (calendarState.activeDateKey && calendarState.shifts.has(calendarState.activeDateKey)) {
+            applyFormValues(calendarState.shifts.get(calendarState.activeDateKey));
+          }
+          output.saveStatus.textContent = "保存済みデータを復元しました。";
+        } catch {
+          output.saveStatus.textContent = "保存済みデータを読み込めませんでした。";
+        }
+      }
+
+      function updateMonthlyEstimate() {
+        const { company, periodStart, periodEnd, payDate, basePayDate } = getPayrollWindow();
+        let days = 0;
+        let monthlyTotal = 0;
+
+        for (const [key, values] of calendarState.shifts) {
+          const date = dateFromKey(key);
+          if (!isDateInRange(date, periodStart, periodEnd)) continue;
+          if ((values.companyId || "main") !== company.id) continue;
+          days += 1;
+          monthlyTotal += calculateShift(values).totalPay;
+        }
+
+        output.selectedDays.textContent = `${days}日登録`;
+        output.monthlyPay.textContent = yenFormatter.format(monthlyTotal);
+        output.companyInfo.textContent = `${company.name} / ${company.closingDay === 31 ? "末日" : `${company.closingDay}日`}締め${
+          company.includePreviousClosingDay ? " / 前回締め日含む" : ""
+        }`;
+        output.bankInfo.textContent = company.bankName;
+        output.payPeriod.textContent = `${formatShortDate(periodStart)} - ${formatShortDate(periodEnd)}`;
+        output.payDate.textContent = formatPayDate(basePayDate, payDate);
+        updatePaymentSummary();
+      }
+
+      function renderCalendar() {
+        const monthStart = calendarState.shownMonth;
+        const year = monthStart.getFullYear();
+        const month = monthStart.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const startWeekday = monthStart.getDay();
+
+        output.calendarMonth.textContent = new Intl.DateTimeFormat("ja-JP", {
+          year: "numeric",
+          month: "long",
+        }).format(monthStart);
+
+        output.calendarGrid.textContent = "";
+
+        for (let i = 0; i < startWeekday; i += 1) {
+          const spacer = document.createElement("button");
+          spacer.className = "day-button outside";
+          spacer.type = "button";
+          spacer.tabIndex = -1;
+          output.calendarGrid.append(spacer);
+        }
+
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = new Date(year, month, day);
+          const key = formatDateKey(date);
+          const button = document.createElement("button");
+          button.className = "day-button";
+          button.type = "button";
+          const dayNumber = document.createElement("span");
+          dayNumber.className = "day-number";
+          dayNumber.textContent = String(day);
+          const dayPay = document.createElement("span");
+          dayPay.className = "day-pay";
+          dayPay.textContent = calendarState.shifts.has(key)
+            ? yenFormatter.format(calculateShift(calendarState.shifts.get(key)).totalPay)
+            : "";
+          const dayCompany = document.createElement("span");
+          dayCompany.className = "day-company";
+          if (calendarState.shifts.has(key)) {
+            const shiftCompanyId = calendarState.shifts.get(key).companyId || "main";
+            const shiftCompany = calendarState.companies.find((company) => company.id === shiftCompanyId);
+            dayCompany.textContent = shiftCompany?.name || "未設定";
+          }
+          button.append(dayNumber, dayPay, dayCompany);
+          button.setAttribute("aria-pressed", String(calendarState.shifts.has(key)));
+          button.setAttribute("aria-label", `${month + 1}月${day}日`);
+          if (calendarState.shifts.has(key)) button.classList.add("selected");
+          if (calendarState.activeDateKey === key) button.classList.add("active");
+          button.addEventListener("click", () => {
+            if (calendarState.activeDateKey === key) {
+              calendarState.activeDateKey = null;
+              renderCalendar();
+              calculate();
+              saveState();
+              return;
+            }
+            calendarState.activeDateKey = key;
+            if (calendarState.shifts.has(key)) {
+              applyFormValues(calendarState.shifts.get(key));
+            } else {
+              calendarState.shifts.set(key, getFormValues());
+            }
+            renderCalendar();
+            calculate();
+            saveState();
+          });
+          output.calendarGrid.append(button);
+        }
+
+        output.activeDateLabel.textContent = calendarState.activeDateKey
+          ? `${formatDateLabel(calendarState.activeDateKey)} の勤務内容を編集中`
+          : "日付を選択すると、その日の勤務内容を編集できます。";
+        updateMonthlyEstimate();
+      }
+
+      function selectDaysInShownMonth(predicate) {
+        const year = calendarState.shownMonth.getFullYear();
+        const month = calendarState.shownMonth.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = new Date(year, month, day);
+          if (predicate(date)) calendarState.shifts.set(formatDateKey(date), { ...getFormValues() });
+        }
+
+        renderCalendar();
+      }
+
+      function isNightMinute(minute, nightStart, nightEnd) {
+        const dayMinute = ((minute % 1440) + 1440) % 1440;
+        if (nightStart === nightEnd) return false;
+        if (nightStart < nightEnd) {
+          return dayMinute >= nightStart && dayMinute < nightEnd;
+        }
+        return dayMinute >= nightStart || dayMinute < nightEnd;
+      }
+
+      function showAlert(message) {
+        output.alert.textContent = message;
+        output.alert.classList.toggle("visible", Boolean(message));
+      }
+
+      function normalizeInterval(start, end, anchorStart, anchorEnd) {
+        let normalizedStart = start;
+        let normalizedEnd = end;
+        if (normalizedEnd <= normalizedStart) normalizedEnd += 1440;
+        while (normalizedStart < anchorStart) {
+          normalizedStart += 1440;
+          normalizedEnd += 1440;
+        }
+        while (normalizedStart >= anchorEnd) {
+          normalizedStart -= 1440;
+          normalizedEnd -= 1440;
+        }
+        return { start: normalizedStart, end: normalizedEnd };
+      }
+
+      function calculateShift(values) {
+        const hourlyWage = Number(values.hourlyWage) || 0;
+        const start = minutesFromTime(values.startTime);
+        let end = minutesFromTime(values.endTime);
+        const nightStart = minutesFromTime(values.nightStart);
+        const nightEnd = minutesFromTime(values.nightEnd);
+        const overtimeAfterMinutes = Math.max(0, Number(values.overtimeAfter) || 0) * 60;
+
+        if (end <= start) end += 1440;
+
+        let breakStart = minutesFromTime(values.breakStart);
+        let breakEnd = minutesFromTime(values.breakEnd);
+        let breakMinutes = 0;
+        let alertMessage = "";
+
+        if (values.hasBreak) {
+          const normalizedBreak = normalizeInterval(breakStart, breakEnd, start, end);
+          breakStart = normalizedBreak.start;
+          breakEnd = normalizedBreak.end;
+          const overlapStart = Math.max(start, breakStart);
+          const overlapEnd = Math.min(end, breakEnd);
+          breakMinutes = Math.max(0, overlapEnd - overlapStart);
+
+          if (breakMinutes === 0) {
+            alertMessage = "休憩時間が労働時間内にありません。";
+          } else if (breakStart < start || breakEnd > end) {
+            alertMessage = "休憩時間のうち、労働時間内の部分だけを控除しています。";
+          }
+        }
+
+        const grossMinutes = end - start;
+        const paidMinutes = Math.max(0, grossMinutes - breakMinutes);
+
+        let nightMinutes = 0;
+        let overtimeMinutes = 0;
+        let workedElapsed = 0;
+
+        for (let absoluteMinute = start; absoluteMinute < end; absoluteMinute += 1) {
+          const isOnBreak = values.hasBreak && absoluteMinute >= breakStart && absoluteMinute < breakEnd;
+          if (isOnBreak) continue;
+          if (isNightMinute(absoluteMinute, nightStart, nightEnd)) nightMinutes += 1;
+          if (workedElapsed >= overtimeAfterMinutes) overtimeMinutes += 1;
+          workedElapsed += 1;
+        }
+
+        const basePay = (hourlyWage * paidMinutes) / 60;
+        const nightPay = (hourlyWage * 0.25 * nightMinutes) / 60;
+        const overtimePay = (hourlyWage * 0.25 * overtimeMinutes) / 60;
+        const totalPay = Math.round(basePay + nightPay + overtimePay);
+
+        return {
+          alertMessage,
+          totalPay,
+          basePay: Math.round(basePay),
+          nightPay: Math.round(nightPay),
+          overtimePay: Math.round(overtimePay),
+          paidMinutes,
+          breakMinutes,
+          nightMinutes,
+          overtimeMinutes,
+        };
+      }
+
+      function calculate() {
+        const values = getFormValues();
+        const result = calculateShift(values);
+        if (calendarState.activeDateKey && !calendarState.isLoading) {
+          calendarState.shifts.set(calendarState.activeDateKey, values);
+        }
+
+        showAlert(result.alertMessage);
+        output.totalPay.textContent = yenFormatter.format(result.totalPay);
+        output.basePay.textContent = yenFormatter.format(result.basePay);
+        output.nightPay.textContent = yenFormatter.format(result.nightPay);
+        output.overtimePay.textContent = yenFormatter.format(result.overtimePay);
+        output.baseTime.textContent = formatDuration(result.paidMinutes);
+        output.nightTime.textContent = formatDuration(result.nightMinutes);
+        output.overtimeTime.textContent = formatDuration(result.overtimeMinutes);
+        output.workTime.textContent = formatDuration(result.paidMinutes);
+        output.workRange.textContent = `${values.startTime} - ${values.endTime}`;
+        output.breakTime.textContent = formatDuration(result.breakMinutes);
+        output.breakRange.textContent = values.hasBreak
+          ? `${values.breakStart} - ${values.breakEnd}`
+          : "なし";
+
+        document.querySelector("#breakTimes").style.display = values.hasBreak ? "grid" : "none";
+        updateMonthlyEstimate();
+        if (!calendarState.isLoading) {
+          renderCalendar();
+          saveState();
+        }
+        return result;
+      }
+
+      for (const field of Object.values(fields)) {
+        field.addEventListener("input", calculate);
+      }
+
+      document.querySelector("#prevMonth").addEventListener("click", () => {
+        calendarState.shownMonth = new Date(
+          calendarState.shownMonth.getFullYear(),
+          calendarState.shownMonth.getMonth() - 1,
+          1,
+        );
+        renderCalendar();
+        saveState();
+      });
+
+      document.querySelector("#nextMonth").addEventListener("click", () => {
+        calendarState.shownMonth = new Date(
+          calendarState.shownMonth.getFullYear(),
+          calendarState.shownMonth.getMonth() + 1,
+          1,
+        );
+        renderCalendar();
+        saveState();
+      });
+
+      document.querySelector("#currentMonth").addEventListener("click", () => {
+        const now = new Date();
+        calendarState.shownMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        renderCalendar();
+        saveState();
+      });
+
+      companyFields.companySelect.addEventListener("change", () => {
+        const nextCompanyId = companyFields.companySelect.value;
+        saveCompanyFromForm();
+        calendarState.selectedCompanyId = nextCompanyId;
+        applyCompanyToForm(getSelectedCompany());
+        applyCompanyHourlyWage(getSelectedCompany());
+        renderCompanySelect();
+        calculate();
+        saveState();
+      });
+
+      document.querySelector("#saveCompany").addEventListener("click", () => {
+        saveCompanyFromForm();
+        showAlert("会社プリセットを保存しました。");
+      });
+
+      document.querySelector("#addCompany").addEventListener("click", () => {
+        const id = `company-${Date.now()}`;
+        const company = {
+          ...getCompanyFormValues(),
+          id,
+          name: "新しい会社",
+        };
+        calendarState.companies.push(company);
+        calendarState.selectedCompanyId = id;
+        renderCompanySelect();
+        applyCompanyToForm(company);
+        applyCompanyHourlyWage(company);
+        renderCalendar();
+        saveState();
+      });
+
+      document.querySelector("#deleteCompany").addEventListener("click", () => {
+        if (calendarState.companies.length <= 1) {
+          calendarState.companies = [...defaultCompanies];
+          calendarState.selectedCompanyId = "main";
+        } else {
+          calendarState.companies = calendarState.companies.filter(
+            (company) => company.id !== calendarState.selectedCompanyId,
+          );
+          calendarState.selectedCompanyId = calendarState.companies[0].id;
+        }
+        renderCompanySelect();
+        applyCompanyToForm(getSelectedCompany());
+        applyCompanyHourlyWage(getSelectedCompany());
+        renderCalendar();
+        saveState();
+      });
+
+      document.querySelector("#selectWeekdays").addEventListener("click", () => {
+        selectDaysInShownMonth((date) => date.getDay() >= 1 && date.getDay() <= 5);
+        saveState();
+      });
+
+      document.querySelector("#selectWeekends").addEventListener("click", () => {
+        selectDaysInShownMonth((date) => date.getDay() === 0 || date.getDay() === 6);
+        saveState();
+      });
+
+      document.querySelector("#clearCalendar").addEventListener("click", () => {
+        const year = calendarState.shownMonth.getFullYear();
+        const month = calendarState.shownMonth.getMonth();
+
+        for (const key of [...calendarState.shifts.keys()]) {
+          const date = dateFromKey(key);
+          if (date.getFullYear() === year && date.getMonth() === month) {
+            calendarState.shifts.delete(key);
+          }
+        }
+
+        if (calendarState.activeDateKey) {
+          const activeDate = dateFromKey(calendarState.activeDateKey);
+          if (activeDate.getFullYear() === year && activeDate.getMonth() === month) {
+            calendarState.activeDateKey = null;
+          }
+        }
+        calculate();
+        renderCalendar();
+        saveState();
+      });
+
+      document.querySelector("#deleteDay").addEventListener("click", () => {
+        if (!calendarState.activeDateKey) return;
+        calendarState.shifts.delete(calendarState.activeDateKey);
+        calendarState.activeDateKey = null;
+        calculate();
+        renderCalendar();
+        saveState();
+      });
+
+      document.querySelector("#resetButton").addEventListener("click", () => {
+        for (const [key, value] of Object.entries(defaults)) {
+          if (fields[key].type === "checkbox") {
+            fields[key].checked = value;
+          } else {
+            fields[key].value = value;
+          }
+        }
+        calendarState.shifts.clear();
+        calendarState.companies = [...defaultCompanies];
+        calendarState.selectedCompanyId = "main";
+        calendarState.activeDateKey = null;
+        const now = new Date();
+        calendarState.shownMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        renderCompanySelect();
+        applyCompanyToForm(getSelectedCompany());
+        applyCompanyHourlyWage(getSelectedCompany());
+        renderCalendar();
+        calculate();
+        saveState();
+      });
+
+      document.querySelector("#copyButton").addEventListener("click", async () => {
+        const result = calculate();
+        const monthText = output.calendarMonth.textContent;
+        const daysText = output.selectedDays.textContent;
+        const text = [
+          `日給: ${yenFormatter.format(result.totalPay)}`,
+          `推定月給: ${output.monthlyPay.textContent} (${monthText} / ${daysText})`,
+          `会社: ${output.companyInfo.textContent}`,
+          `給与期間: ${output.payPeriod.textContent}`,
+          `支払予定: ${output.payDate.textContent}`,
+          `銀行: ${output.bankInfo.textContent}`,
+          `銀行別 今月: ${output.bankThisMonth.textContent}`,
+          `銀行別 来月: ${output.bankNextMonth.textContent}`,
+          `推定総月収: ${output.totalIncomeSummary.textContent}`,
+          `実働: ${formatDuration(result.paidMinutes)}`,
+          `休憩: ${formatDuration(result.breakMinutes)}`,
+          `基本給: ${yenFormatter.format(result.basePay)}`,
+          `深夜割増: ${formatDuration(result.nightMinutes)} / ${yenFormatter.format(result.nightPay)}`,
+          `残業割増: ${formatDuration(result.overtimeMinutes)} / ${yenFormatter.format(result.overtimePay)}`,
+        ].join("\n");
+
+        try {
+          await navigator.clipboard.writeText(text);
+          showAlert("計算結果をコピーしました。");
+        } catch {
+          showAlert("コピーできませんでした。");
+        }
+      });
+
+      renderCompanySelect();
+      applyCompanyToForm(getSelectedCompany());
+      loadState();
+      calculate();
+      renderCalendar();
+      saveState();
+    </script>
+  </body>
+</html>
